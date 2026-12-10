@@ -45,8 +45,8 @@ trait TimestampableTrait
 
     public function initTimestamps(?string $createdAt = null, ?string $updatedAt = null): void
     {
-        $this->createdAt =$createdAt ?? date('Y-m-d H:i:s');
-        $this->updatedAt =$updatedAt;
+        $this->createdAt = $createdAt ?? date('Y-m-d H:i:s');
+        $this->updatedAt = $updatedAt;
     }
 
     public function touch(): void
@@ -90,7 +90,7 @@ class ValidationException extends TaskManagerException
 
     public function __construct(array $errors)
     {
-        $this->errors =$errors;
+        $this->errors = $errors;
         parent::__construct('Помилка валідації даних форми: ' . implode(', ', $errors), 422);
     }
 
@@ -121,7 +121,7 @@ class Task
         ?string $createdAt = null,
         ?string $updatedAt = null,
     ) {
-        $this->initTimestamps($createdAt,$updatedAt);
+        $this->initTimestamps($createdAt, $updatedAt);
     }
 
     public function getId(): int
@@ -146,7 +146,7 @@ class Task
 
     public function isOverdue(): bool
     {
-        if ($this->isCompleted \vert{}\vert{}$this->deadline === null) {
+        if ($this->isCompleted || $this->deadline === null) {
             return false;
         }
         return strtotime($this->deadline) < time();
@@ -221,8 +221,8 @@ class TaskRepository implements TaskStorageInterface
 
     public function findById(int $id): ?Task
     {
-        foreach ($this->tasks as$task) {
-            if ($task->getId() ===$id) {
+        foreach ($this->tasks as $task) {
+            if ($task->getId() === $id) {
                 return $task;
             }
         }
@@ -234,13 +234,16 @@ class TaskRepository implements TaskStorageInterface
         $errors = [];
         $cleanTitle = trim($title);
 
-        if ($cleanTitle === '') {$errors[] = 'Назва завдання є обов\'язковою для заповнення.';
-        } elseif (mb_strlen($cleanTitle) < 3) {$errors[] = 'Назва завдання повинна містити щонайменше 3 символи.';
+        if ($cleanTitle === '') {
+            $errors[] = 'Назва завдання є обов\'язковою для заповнення.';
+        } elseif (mb_strlen($cleanTitle) < 3) {
+            $errors[] = 'Назва завдання повинна містити щонайменше 3 символи.';
         }
 
-        if ($deadline !== null &&$deadline !== '') {
+        if ($deadline !== null && $deadline !== '') {
             $timestamp = strtotime($deadline);
-            if ($timestamp === false) {$errors[] = 'Вказано некоректну дату дедлайну.';
+            if ($timestamp === false) {
+                $errors[] = 'Вказано некоректну дату дедлайну.';
             }
         } else {
             $deadline = null;
@@ -257,7 +260,7 @@ class TaskRepository implements TaskStorageInterface
             deadline:    $deadline,
         );
 
-        $this->tasks[] =$task;
+        $this->tasks[] = $task;
         $this->save();
 
         return $task;
@@ -270,15 +273,18 @@ class TaskRepository implements TaskStorageInterface
             throw new TaskNotFoundException($id);
         }
 
-        $task->complete();$this->save();
+        $task->complete();
+        $this->save();
         return true;
     }
 
     public function delete(int $id): bool
     {
-        foreach ($this->tasks as $key =>$task) {
-            if ($task->getId() ===$id) {
-                unset($this->tasks[$key]);$this->tasks = array_values($this->tasks);$this->save();
+        foreach ($this->tasks as $key => $task) {
+            if ($task->getId() === $id) {
+                unset($this->tasks[$key]);
+                $this->tasks = array_values($this->tasks);
+                $this->save();
                 return true;
             }
         }
@@ -301,23 +307,24 @@ class TaskRepository implements TaskStorageInterface
         if (empty($this->tasks)) {
             return 1;
         }
-        return max(array_map(fn(Task $t) => $t->getId(),$this->tasks)) + 1;
+        return max(array_map(fn(Task $t) => $t->getId(), $this->tasks)) + 1;
     }
 
     private function load(): void
     {
-        if (!file_exists($this->storageFile)) {$this->tasks = [];
+        if (!file_exists($this->storageFile)) {
+            $this->tasks = [];
             return;
         }
 
         $json = file_get_contents($this->storageFile);
         $data = json_decode($json, true) ?? [];
-        $this->tasks = array_map(fn(array$item) => Task::fromArray($item),$data);
+        $this->tasks = array_map(fn(array $item) => Task::fromArray($item), $data);
     }
 
     private function save(): void
     {
-        $data = array_map(fn(Task $t) => $t->toArray(),$this->tasks);
+        $data = array_map(fn(Task $t) => $t->toArray(), $this->tasks);
         file_put_contents(
             $this->storageFile,
             json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
@@ -342,26 +349,105 @@ require_once __DIR__ . '/Exceptions.php';
 $repo = new TaskRepository(__DIR__ . '/tasks_lab11.json');
 
 $formErrors = [];
-$feedbackMessage =$_SESSION['feedback'] ?? null;
+$feedbackMessage = $_SESSION['feedback'] ?? null;
 unset($_SESSION['feedback']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action =$_POST['action'] ?? '';
+    $action = $_POST['action'] ?? '';
 
     try {
         if ($action === 'add') {
-            $title    =$_POST['title'] ?? '';
+            $title    = $_POST['title'] ?? '';
             $deadline = trim($_POST['deadline'] ?? '') ?: null;
 
-            $repo->add($title, $deadline);$_SESSION['feedback'] = 'Завдання успішно додано!';
+            $repo->add($title, $deadline);
+            $_SESSION['feedback'] = 'Завдання успішно додано!';
             header('Location: lab11.php');
             exit;
         }
 
-        if ($action === 'complete') {$id = (int) ($_POST['id'] ?? 0);$repo->complete($id);$_SESSION['feedback'] = 'Статус завдання оновлено!';
+        if ($action === 'complete') {
+            $id = (int) ($_POST['id'] ?? 0);
+            $repo->complete($id);
+            $_SESSION['feedback'] = 'Статус завдання оновлено!';
             header('Location: lab11.php');
             exit;
         }
 
         if ($action === 'delete') {
             $id = (int) ($_POST['id'] ?? 0);
+            $repo->delete($id);
+            $_SESSION['feedback'] = 'Завдання видалено!';
+            header('Location: lab11.php');
+            exit;
+        }
+    } catch (ValidationException $e) {
+        $formErrors = $e->getErrors();
+    } catch (TaskNotFoundException $e) {
+        $formErrors = [$e->getMessage()];
+    } catch (TaskManagerException $e) {
+        $formErrors = ['Помилка програми: ' . $e->getMessage()];
+    } catch (Throwable $e) {
+        $formErrors = ['Критичний збій обробки запиту. Зверніться до техпідтримки.'];
+    } finally {
+    }
+}
+
+$tasks = $repo->findAll();
+?>
+```
+
+---
+
+## 2. Графічне підтвердження результатів
+
+**Перехоплення помилки валідації (`ValidationException`):**
+
+![Помилка валідації](lab11_error.png)
+
+**Створення завдань із міткою часу та оновлення через `touch()`:**
+
+![Аудит часу створення та оновлення](lab11_timestamps.png)
+
+---
+
+## 3. Аналіз сховища даних (`tasks_lab11.json`)
+
+![Вміст файлу tasks_lab11.json](lab11_json.png)
+
+```json
+[
+    {
+        "id": 1,
+        "title": "Реалізувати інтерфейс TaskStorageInterface",
+        "isCompleted": true,
+        "deadline": null,
+        "createdAt": "2026-12-10 07:41:48",
+        "updatedAt": "2026-12-10 07:42:17"
+    },
+    {
+        "id": 2,
+        "title": "Перевірити роботу трейта TimestampableTrait",
+        "isCompleted": false,
+        "deadline": null,
+        "createdAt": "2026-12-10 07:42:04",
+        "updatedAt": null
+    }
+]
+```
+
+---
+
+## 4. Посилання на коміт у GitHub
+
+https://github.com/petrenkokira379-create/lab11-prog/commit/c2a14cbff82694b0c5e7c90645dad9176910cf56
+
+---
+
+## 5. Відповіді на контрольні запитання
+
+1. **Різниця між інтерфейсом та абстрактним класом — у чому полягає відмінність між `interface` та `abstract class`, і чому для сховища `TaskStorageInterface` обрано саме інтерфейс?**  
+   Інтерфейс (`interface`) задає виключно публічний контракт — список сигнатур методів без реалізації та без стану (властивостей), причому один клас може реалізовувати одночасно кілька інтерфейсів (`implements`). Абстрактний клас (`abstract class`) може містити як абстрактні методи, так і вже реалізовані методи та властивості, але PHP підтримує лише одиночне спадкування (`extends`). Для сховища обрано саме інтерфейс `TaskStorageInterface`, оскільки різні способи збереження даних (JSON-файл, реляційна БД через PDO, сесія чи пам'ять) мають зовсім різну внутрішню будову та не потребують спільного базового стану — нам важливо лише гарантувати однаковий набір публічних операцій (`add`, `findAll`, `complete`, `delete`).
+
+2. **Переваги слабого зв’язку (Loose Coupling) — як саме підключення репозиторію через контракт `TaskStorageInterface` полегшить майбутній перехід від JSON-файлів до бази даних MySQL за допомогою PDO?**  
+   Завдяки
